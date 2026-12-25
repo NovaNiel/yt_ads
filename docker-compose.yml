@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ads_agent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret_password}
+      POSTGRES_DB: ${POSTGRES_DB:-youtube_ads}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ads_agent} -d ${POSTGRES_DB:-youtube_ads}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_MODE: worker
+    command: ["python", "-m", "app.main", "--mode", "worker"]
+    volumes:
+      - ./secrets:/app/secrets
+    depends_on:
+      db:
+        condition: service_healthy
+
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_MODE: bot
+    command: ["python", "-m", "app.main", "--mode", "bot"]
+    volumes:
+      - ./secrets:/app/secrets
+    depends_on:
+      db:
+        condition: service_healthy
+
+  portal:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    command: ["uvicorn", "app.portal:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "${PORTAL_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
