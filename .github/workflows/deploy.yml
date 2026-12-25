@@ -1,0 +1,30 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-yt-ads
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package release archive
+        run: |
+          tar --exclude='__pycache__' \
+              --exclude='*.pyc' \
+              --exclude='.pytest_cache' \
+              -czf "${{ runner.temp }}/yt-ads-release.tar.gz" \
+              app alembic scripts alembic.ini requirements.txt pyproject.toml deploy
+
+      - name: Deploy to Debian host
+        run: |
+          sudo -n /usr/local/sbin/deploy-yt-ads "${{ runner.temp }}/yt-ads-release.tar.gz"
+          rm -f "${{ runner.temp }}/yt-ads-release.tar.gz"

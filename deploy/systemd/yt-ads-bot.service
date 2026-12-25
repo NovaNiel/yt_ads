@@ -1,0 +1,18 @@
+[Unit]
+Description=YouTube Ads Telegram HITL Bot
+After=network-online.target postgresql.service yt-ads-portal.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=emir
+Group=emir
+WorkingDirectory=/opt/yt-ads
+EnvironmentFile=/opt/yt-ads/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/yt-ads/.venv/bin/python -m app.main --mode bot
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

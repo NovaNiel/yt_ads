@@ -1,0 +1,18 @@
+[Unit]
+Description=YouTube Ads Live Media Kit Portal
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=emir
+Group=emir
+WorkingDirectory=/opt/yt-ads
+EnvironmentFile=/opt/yt-ads/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/yt-ads/.venv/bin/uvicorn app.portal:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

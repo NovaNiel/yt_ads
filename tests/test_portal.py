@@ -134,7 +134,12 @@ async def test_portal_scoping_expiration_revocation_and_ai_quota(
             transport=httpx.ASGITransport(app=portal_app),
             base_url="http://testserver",
         ) as client:
-            # 1. Health check
+            # 1. Landing page & health check
+            landing = await client.get("/")
+            assert landing.status_code == 200
+            assert "DevTech Lab" in landing.text
+            assert "Live Media Kit" in landing.text
+
             health = await client.get("/health")
             assert health.status_code == 200
             assert health.json() == {"status": "ok"}

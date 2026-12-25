@@ -60,6 +60,42 @@ def _render_error_page(status_code: int, title: str, subtitle: str) -> str:
 </html>"""
 
 
+def _render_landing_page(channel_name: str) -> str:
+    safe_channel = html.escape(channel_name)
+    return f"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live Media Kit — {safe_channel}</title>
+  <style>
+    body {{
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1020; color: #e2e8f0; display: grid; place-items: center; min-height: 100vh;
+    }}
+    .card {{
+      max-width: 520px; background: #131b31; border: 1px solid #26314f;
+      border-radius: 16px; padding: 36px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }}
+    .badge {{
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      background: rgba(34,211,238,0.14); color: #22d3ee;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 14px;
+    }}
+    h1 {{ margin: 0 0 12px; font-size: 26px; color: #f8fafc; }}
+    p {{ margin: 0; color: #94a3b8; line-height: 1.6; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">LIVE MEDIA KIT</div>
+    <h1>{safe_channel}</h1>
+    <p>Интерактивная аналитика канала доступна по персональной ссылке <code>/kit/&lt;token&gt;</code>, которую выдаёт менеджер канала.</p>
+  </div>
+</body>
+</html>"""
+
+
 def _render_portal_html(token: str, channel_name: str, recipient_label: str) -> str:
     safe_token = html.escape(token, quote=True)
     safe_channel = html.escape(channel_name)
@@ -520,6 +556,14 @@ def create_portal_app(
         ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else None)
         ua = request.headers.get("user-agent")
         return ip, ua
+
+    @fastapi_app.get("/", response_class=HTMLResponse)
+    async def portal_index(request: Request) -> HTMLResponse:
+        active_cfg: Settings = request.app.state.settings
+        return HTMLResponse(
+            content=_render_landing_page(active_cfg.channel_name),
+            status_code=200,
+        )
 
     @fastapi_app.get("/health")
     async def health() -> dict[str, str]:
